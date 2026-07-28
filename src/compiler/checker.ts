@@ -805,13 +805,9 @@ import {
     JSDoc,
     JSDocAugmentsTag,
     JSDocCallbackTag,
-    JSDocComment,
     JSDocFunctionType,
     JSDocImplementsTag,
     JSDocImportTag,
-    JSDocLink,
-    JSDocLinkCode,
-    JSDocLinkPlain,
     JSDocMemberName,
     JSDocNullableType,
     JSDocOptionalType,
@@ -44258,12 +44254,6 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
         }
     }
 
-    function checkJSDocLinkLikeTag(node: JSDocLink | JSDocLinkCode | JSDocLinkPlain) {
-        if (node.name) {
-            resolveJSDocMemberName(node.name, /*ignoreErrors*/ true);
-        }
-    }
-
     function checkJSDocParameterTag(node: JSDocParameterTag) {
         checkSourceElement(node.typeExpression);
     }
@@ -49066,16 +49056,8 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
             return;
         }
 
-        if (canHaveJSDoc(node)) {
-            forEach(node.jsDoc, ({ comment, tags }) => {
-                checkJSDocCommentWorker(comment);
-                forEach(tags, tag => {
-                    checkJSDocCommentWorker(tag.comment);
-                    if (isInJSFile(node)) {
-                        checkSourceElement(tag);
-                    }
-                });
-            });
+        if (isInJSFile(node) && canHaveJSDoc(node)) {
+            forEach(node.jsDoc, ({ tags }) => forEach(tags, checkSourceElement));
         }
 
         const kind = node.kind;
@@ -49168,10 +49150,6 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
                 return checkJSDocTemplateTag(node as JSDocTemplateTag);
             case SyntaxKind.JSDocTypeTag:
                 return checkJSDocTypeTag(node as JSDocTypeTag);
-            case SyntaxKind.JSDocLink:
-            case SyntaxKind.JSDocLinkCode:
-            case SyntaxKind.JSDocLinkPlain:
-                return checkJSDocLinkLikeTag(node as JSDocLink | JSDocLinkCode | JSDocLinkPlain);
             case SyntaxKind.JSDocParameterTag:
                 return checkJSDocParameterTag(node as JSDocParameterTag);
             case SyntaxKind.JSDocPropertyTag:
@@ -49353,16 +49331,6 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
             return !isReachableFlowNode(node.flowNode);
         }
         return false;
-    }
-
-    function checkJSDocCommentWorker(node: string | readonly JSDocComment[] | undefined) {
-        if (isArray(node)) {
-            forEach(node, tag => {
-                if (isJSDocLinkLike(tag)) {
-                    checkSourceElement(tag);
-                }
-            });
-        }
     }
 
     function checkJSDocTypeIsInJsFile(node: Node): void {
